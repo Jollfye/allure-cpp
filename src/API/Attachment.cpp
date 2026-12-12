@@ -1,6 +1,7 @@
 #include "Attachment.h"
 #include "Core.h"
 #include "../Model/Attachment.h"
+#include "../Model/Step.h"
 #include "../Services/System/IUUIDGeneratorService.h"
 
 #include <cstring>
@@ -24,6 +25,10 @@ Attachment Attachment::fromBinary(std::string_view name, std::string_view mimeTy
 
 Attachment Attachment::fromText(std::string_view name, std::string_view content) {
     return fromBinary(name, "text/plain", content.data(), content.size());
+}
+
+Attachment Attachment::fromJson(std::string_view name, std::string_view content) {
+    return fromBinary(name, "application/json", content.data(), content.size());
 }
 
 Attachment Attachment::fromFile(std::string_view name, std::string_view filePath) {
@@ -90,18 +95,26 @@ void Attachment::attach() {
         outFile.write(m_data.data(), m_data.size());
         outFile.close();
 
-        // Add attachment reference to test case
+        // Add attachment reference to deepest running step, or test case if outside steps
         model::Attachment attachment;
         attachment.setName(m_name);
         attachment.setSource(filename);
         attachment.setType(m_type);
-        testCase->addAttachment(attachment);
+        if (auto* runningStep = testCase->getRunningStep()) {
+            runningStep->addAttachment(attachment);
+        } else {
+            testCase->addAttachment(attachment);
+        }
     }
 }
 
 // Convenience free functions
 void attachText(std::string_view name, std::string_view content) {
     Attachment::fromText(name, content).attach();
+}
+
+void attachJson(std::string_view name, std::string_view content) {
+    Attachment::fromJson(name, content).attach();
 }
 
 void attachFile(std::string_view name, std::string_view filePath) {
