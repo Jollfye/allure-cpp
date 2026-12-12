@@ -79,12 +79,12 @@ namespace allure { namespace model {
 		return m_stage;
 	}
 
-	time_t TestSuite::getStart() const
+	std::int64_t TestSuite::getStart() const
 	{
 		return m_start;
 	}
 
-	time_t TestSuite::getStop() const
+	std::int64_t TestSuite::getStop() const
 	{
 		return m_stop;
 	}
@@ -134,12 +134,12 @@ namespace allure { namespace model {
 		m_stage = stage;
 	}
 
-	void TestSuite::setStart(time_t start)
+	void TestSuite::setStart(std::int64_t start)
 	{
 		m_start = start;
 	}
 
-	void TestSuite::setStop(time_t stop)
+	void TestSuite::setStop(std::int64_t stop)
 	{
 		m_stop = stop;
 	}
