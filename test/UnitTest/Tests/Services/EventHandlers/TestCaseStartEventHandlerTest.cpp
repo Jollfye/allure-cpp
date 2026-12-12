@@ -178,6 +178,56 @@ namespace systelab { namespace gtest_allure { namespace unit_test {
 		EXPECT_EQ(2, countByName("tag"));
 	}
 
+	TEST_F(TestCaseStartEventHandlerTest, testHandleTestCaseStartDerivesFrameworkLabelFromTestProgram)
+	{
+		m_testProgram.setFrameworkName("CppUTest");
+		m_service->handleTestCaseStart("CppUTestCase");
+
+		const model::TestCase& addedTestCase = m_runningTestSuite->getTestCases()[0];
+		auto it = std::find_if(addedTestCase.getLabels().begin(), addedTestCase.getLabels().end(),
+			[](const allure::model::Label& l) { return l.getName() == "framework"; });
+		ASSERT_NE(it, addedTestCase.getLabels().end());
+		EXPECT_EQ("cpputest", it->getValue());
+	}
+
+	TEST_F(TestCaseStartEventHandlerTest, testSuiteSupportsMultipleTagLabelsAndOverwritesSingletons)
+	{
+		model::Label tag1;
+		tag1.setName("tag");
+		tag1.setValue("smoke");
+		m_runningTestSuite->addLabel(tag1);
+
+		model::Label tag2;
+		tag2.setName("tag");
+		tag2.setValue("regression");
+		m_runningTestSuite->addLabel(tag2);
+
+		m_runningTestSuite->addLabel(tag1);
+
+		model::Label sev1;
+		sev1.setName("severity");
+		sev1.setValue("normal");
+		m_runningTestSuite->addLabel(sev1);
+
+		model::Label sev2;
+		sev2.setName("severity");
+		sev2.setValue("critical");
+		m_runningTestSuite->addLabel(sev2);
+
+		m_service->handleTestCaseStart("SuiteTagInheritance");
+		const model::TestCase& addedTestCase = m_runningTestSuite->getTestCases()[0];
+
+		const auto& labels = addedTestCase.getLabels();
+		EXPECT_EQ(2, std::count_if(labels.begin(), labels.end(),
+			[](const allure::model::Label& l) { return l.getName() == "tag"; }));
+		EXPECT_EQ(1, std::count_if(labels.begin(), labels.end(),
+			[](const allure::model::Label& l) { return l.getName() == "severity"; }));
+		auto sevIt = std::find_if(labels.begin(), labels.end(),
+			[](const allure::model::Label& l) { return l.getName() == "severity"; });
+		ASSERT_NE(sevIt, labels.end());
+		EXPECT_EQ("critical", sevIt->getValue());
+	}
+
 	TEST_F(TestCaseStartEventHandlerTest, testHandleTestCaseStartThrowsExceptionWhenNoRunningTestSuite)
 	{
 		m_testProgram.clearTestSuites();

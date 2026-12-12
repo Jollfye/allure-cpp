@@ -181,15 +181,28 @@ namespace allure { namespace model {
 
 	void TestSuite::addLabel(const Label& newLabel)
 	{
-		auto existingLabel = const_cast<Label*>(getLabel(newLabel.getName()));
-		if (existingLabel)
+		const std::string& name = newLabel.getName();
+		if (Label::isSingletonName(name))
 		{
-			*existingLabel = newLabel;
+			auto existingLabel = const_cast<Label*>(getLabel(name));
+			if (existingLabel)
+			{
+				*existingLabel = newLabel;
+				return;
+			}
 		}
 		else
 		{
-			m_labels.push_back(newLabel);
+			for (const auto& existing : m_labels)
+			{
+				if (existing.getName() == name && existing.getValue() == newLabel.getValue())
+				{
+					return;
+				}
+			}
 		}
+
+		m_labels.push_back(newLabel);
 	}
 
 	const std::vector<Link>& TestSuite::getLinks() const

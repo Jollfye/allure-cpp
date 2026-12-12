@@ -111,6 +111,14 @@ namespace allure { namespace model {
 
 	void Step::addParameter(const Parameter& parameter)
 	{
+		for (auto& existing : m_parameters)
+		{
+			if (existing.getName() == parameter.getName())
+			{
+				existing = parameter;
+				return;
+			}
+		}
 		m_parameters.push_back(parameter);
 	}
 

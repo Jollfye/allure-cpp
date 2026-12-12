@@ -5,6 +5,8 @@
 #include "Services/System/ITimeService.h"
 #include "Services/System/IUUIDGeneratorService.h"
 
+#include <algorithm>
+#include <cctype>
 #include <sstream>
 #include <iomanip>
 #include <thread>
@@ -49,6 +51,19 @@ namespace allure { namespace service {
 				}
 			#endif
 			return "localhost";
+		}
+
+		std::string normalizeFrameworkLabel(const std::string& frameworkName)
+		{
+			if (frameworkName.empty())
+			{
+				return "googletest";
+			}
+			std::string lowered = frameworkName;
+			std::transform(lowered.begin(), lowered.end(), lowered.begin(), [](unsigned char ch) {
+				return static_cast<char>(std::tolower(ch));
+			});
+			return lowered;
 		}
 
 		std::string getThreadId()
@@ -164,7 +179,7 @@ namespace allure { namespace service {
 
 		model::Label frameworkLabel;
 		frameworkLabel.setName("framework");
-		frameworkLabel.setValue("googletest");
+		frameworkLabel.setValue(normalizeFrameworkLabel(m_testProgram.getFrameworkName()));
 		testCase.addLabel(frameworkLabel);
 
 		model::Label languageLabel;
