@@ -23,6 +23,19 @@ namespace systelab { namespace gtest_allure { namespace unit_test {
 		}
 
 	protected:
+		std::unique_ptr<std::string> readBinaryFile(const std::string& filepath)
+		{
+			std::ifstream fileStream(filepath, std::ios::binary);
+			if (!fileStream.good())
+			{
+				return std::unique_ptr<std::string>();
+			}
+
+			std::stringstream buffer;
+			buffer << fileStream.rdbuf();
+			return std::make_unique<std::string>(buffer.str());
+		}
+
 		std::unique_ptr<std::string> readFile(std::string& filepath)
 		{
 			std::ifstream fileStream(filepath);
@@ -71,6 +84,16 @@ namespace systelab { namespace gtest_allure { namespace unit_test {
 		ASSERT_EQ(expectedContent, *fileContent);
 
 		std::filesystem::remove_all(baseDir, ec);
+	}
+
+	TEST_F(FileServiceTest, testSaveFilePreservesBinaryBytesWithoutNewlineTranslation)
+	{
+		const std::string binaryContent = std::string("PNG\0\n\r\nDATA\0END", 15);
+		m_service.saveFile(m_testFilepath, binaryContent);
+
+		std::unique_ptr<std::string> actual = readBinaryFile(m_testFilepath);
+		ASSERT_TRUE(actual != NULL);
+		ASSERT_EQ(binaryContent, *actual);
 	}
 
 #if defined(_WIN32)
