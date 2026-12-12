@@ -49,12 +49,12 @@ namespace allure { namespace model {
 		return m_stage;
 	}
 
-	time_t Step::getStart() const
+	std::int64_t Step::getStart() const
 	{
 		return m_start;
 	}
 
-	time_t Step::getStop() const
+	std::int64_t Step::getStop() const
 	{
 		return m_stop;
 	}
@@ -74,12 +74,12 @@ namespace allure { namespace model {
 		m_stage = stage;
 	}
 
-	void Step::setStart(time_t start)
+	void Step::setStart(std::int64_t start)
 	{
 		m_start = start;
 	}
 
-	void Step::setStop(time_t stop)
+	void Step::setStop(std::int64_t stop)
 	{
 		m_stop = stop;
 	}
