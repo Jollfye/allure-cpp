@@ -232,6 +232,44 @@ namespace allure { namespace model {
 
 	void TestCase::addLabel(const Label& label)
 	{
+		static const char* kSingletonLabels[] = {
+			"severity", "language", "framework", "suite", "parentSuite",
+			"subSuite", "package", "host", "thread", "layer", "AS_ID", "ALLURE_ID"
+		};
+
+		const std::string& name = label.getName();
+		bool isSingleton = false;
+		for (const char* singleton : kSingletonLabels)
+		{
+			if (name == singleton)
+			{
+				isSingleton = true;
+				break;
+			}
+		}
+
+		if (isSingleton)
+		{
+			for (auto& existing : m_labels)
+			{
+				if (existing.getName() == name)
+				{
+					existing.setValue(label.getValue());
+					return;
+				}
+			}
+		}
+		else
+		{
+			for (const auto& existing : m_labels)
+			{
+				if (existing.getName() == name && existing.getValue() == label.getValue())
+				{
+					return;
+				}
+			}
+		}
+
 		m_labels.push_back(label);
 	}
 

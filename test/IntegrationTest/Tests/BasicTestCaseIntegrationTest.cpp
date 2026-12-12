@@ -97,7 +97,7 @@ TEST_F(BasicTestCaseIntegrationTest, testProgramWithSingleTestSuite)
 			ASSERT_EQ("finished", actual["stage"]);
 			ASSERT_EQ(222, actual["start"]);
 			ASSERT_EQ(333, actual["stop"]);
-			// Verify some expected labels exist
+			// Verify suite label exists and synthetic ALLURE_ID is not emitted
 			ASSERT_TRUE(actual.contains("labels"));
 			bool foundSuiteLabel = false;
 			bool foundAllureIdLabel = false;
@@ -106,15 +106,14 @@ TEST_F(BasicTestCaseIntegrationTest, testProgramWithSingleTestSuite)
 				if (label["name"] == "suite" && label["value"] == "SingleTestSuite")
 				{
 					foundSuiteLabel = true;
-					break;
 				}
-				if (label["name"] == "ALLURE_ID" && label["value"] == expectedStableId)
+				if (label["name"] == "ALLURE_ID")
 				{
 					foundAllureIdLabel = true;
 				}
 			}
 			ASSERT_TRUE(foundSuiteLabel);
-			ASSERT_TRUE(foundAllureIdLabel);
+			ASSERT_FALSE(foundAllureIdLabel);
 		}
 			else if (file.m_path.find("suite-uuid-1-container.json") != std::string::npos)
 			{

@@ -6,6 +6,7 @@ namespace allure { namespace model {
 	TestSuite::TestSuite()
 		:m_uuid()
 		,m_name()
+		,m_description("")
 		,m_tmsId("")
 		,m_historyId("")
 		,m_testCaseId("")
@@ -24,6 +25,7 @@ namespace allure { namespace model {
 	TestSuite::TestSuite(const TestSuite& other)
 		:m_uuid(other.m_uuid)
 		,m_name(other.m_name)
+		,m_description(other.m_description)
 		,m_tmsId(other.m_tmsId)
 		,m_historyId(other.m_historyId)
 		,m_testCaseId(other.m_testCaseId)
@@ -47,6 +49,11 @@ namespace allure { namespace model {
 	std::string TestSuite::getName() const
 	{
 		return m_name;
+	}
+
+	std::string TestSuite::getDescription() const
+	{
+		return m_description;
 	}
 
 	std::string TestSuite::getTmsId() const
@@ -102,6 +109,11 @@ namespace allure { namespace model {
 	void TestSuite::setName(const std::string& name)
 	{
 		m_name = name;
+	}
+
+	void TestSuite::setDescription(const std::string& description)
+	{
+		m_description = description;
 	}
 
 	void TestSuite::setTmsId(const std::string& tmsId)
@@ -214,6 +226,7 @@ namespace allure { namespace model {
 	{
 		m_uuid = other.m_uuid;
 		m_name = other.m_name;
+		m_description = other.m_description;
 		m_tmsId = other.m_tmsId;
 		m_historyId = other.m_historyId;
 		m_testCaseId = other.m_testCaseId;
@@ -234,6 +247,7 @@ namespace allure { namespace model {
 	{
 		return (lhs.m_uuid == rhs.m_uuid) &&
 			   (lhs.m_name == rhs.m_name) &&
+			   (lhs.m_description == rhs.m_description) &&
 			   (lhs.m_tmsId == rhs.m_tmsId) &&
 			   (lhs.m_historyId == rhs.m_historyId) &&
 			   (lhs.m_testCaseId == rhs.m_testCaseId) &&

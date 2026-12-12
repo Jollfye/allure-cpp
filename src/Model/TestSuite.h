@@ -20,6 +20,7 @@ namespace allure { namespace model {
 
 		std::string getUUID() const;
 		std::string getName() const;
+		std::string getDescription() const;
 		std::string getTmsId() const;
 		std::string getHistoryId() const;
 		std::string getTestCaseId() const;
@@ -32,6 +33,7 @@ namespace allure { namespace model {
 
 		void setUUID(const std::string&);
 		void setName(const std::string&);
+		void setDescription(const std::string&);
 		void setTmsId(const std::string&);
 		void setHistoryId(const std::string&);
 		void setTestCaseId(const std::string&);
@@ -61,6 +63,7 @@ namespace allure { namespace model {
 	private:
 		std::string m_uuid;
 		std::string m_name;
+		std::string m_description;
 		std::string m_tmsId;
 		std::string m_historyId;
 		std::string m_testCaseId;

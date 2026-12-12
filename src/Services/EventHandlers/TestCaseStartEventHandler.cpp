@@ -82,21 +82,18 @@ namespace allure { namespace service {
 		std::string fullName = testSuite.getName() + "." + testCaseName;
 		testCase.setFullName(fullName);
 
-		// Stable ID used for both Allure 2 (historyId) and Allure 3 (testCaseId/ALLURE_ID)
+		// Stable ID used for Allure 2 (historyId) and Allure 3 / TestOps (testCaseId)
 		const std::string stableId = generateSimpleHash(fullName);
 		testCase.setTestCaseId(stableId);
 		testCase.setHistoryId(stableId);
-		model::Label allureIdLabel;
-		allureIdLabel.setName("ALLURE_ID");
-		allureIdLabel.setValue(stableId);
-		testCase.addLabel(allureIdLabel);
 
 		testCase.setStart(m_timeService->getCurrentTime());
 		testCase.setStage(model::Stage::RUNNING);
 		testCase.setStatus(model::Status::UNKNOWN);
 
-		// Add common labels
+		// Add common labels and inherit suite-level labels
 		addCommonLabels(testCase, testSuite.getName());
+		inheritSuiteLabels(testCase, testSuite);
 
 		testSuite.addTestCase(testCase);
 
@@ -119,10 +116,6 @@ namespace allure { namespace service {
 		const std::string stableId = generateSimpleHash(metadata.getFullName());
 		testCase.setTestCaseId(stableId);
 		testCase.setHistoryId(stableId);
-		model::Label allureIdLabel;
-		allureIdLabel.setName("ALLURE_ID");
-		allureIdLabel.setValue(stableId);
-		testCase.addLabel(allureIdLabel);
 
 		testCase.setStart(m_timeService->getCurrentTime());
 		testCase.setStage(model::Stage::RUNNING);
@@ -145,8 +138,9 @@ namespace allure { namespace service {
 			testCase.addParameter(valueParam);
 		}
 
-		// Add common labels
+		// Add common labels and inherit suite-level labels
 		addCommonLabels(testCase, metadata.getSuiteName());
+		inheritSuiteLabels(testCase, testSuite);
 
 		testSuite.addTestCase(testCase);
 
@@ -193,6 +187,19 @@ namespace allure { namespace service {
 		threadLabel.setName("thread");
 		threadLabel.setValue(getThreadId());
 		testCase.addLabel(threadLabel);
+	}
+
+	void TestCaseStartEventHandler::inheritSuiteLabels(model::TestCase& testCase, const model::TestSuite& testSuite) const
+	{
+		for (const auto& label : testSuite.getLabels())
+		{
+			const std::string& name = label.getName();
+			if (name == "suite" || name == "NAME" || name == "TMS_ID" || name == "DESCRIPTION")
+			{
+				continue;
+			}
+			testCase.addLabel(label);
+		}
 	}
 
 	model::TestSuite& TestCaseStartEventHandler::getRunningTestSuite() const
