@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Services/System/FileService.h"
 
+#include <filesystem>
 #include <fstream>
 
 
@@ -51,6 +52,25 @@ namespace systelab { namespace gtest_allure { namespace unit_test {
 		std::unique_ptr<std::string> fileContent = readFile(m_testFilepath);
 		ASSERT_TRUE(fileContent != NULL);
 		ASSERT_EQ(expectedFileContent, *fileContent);
+	}
+
+	TEST_F(FileServiceTest, testSaveFileCreatesNestedAbsoluteDirectories)
+	{
+		const std::filesystem::path baseDir = std::filesystem::temp_directory_path() / "allure_cpp_fileservice_test";
+		std::error_code ec;
+		std::filesystem::remove_all(baseDir, ec);
+
+		const std::filesystem::path targetPath = baseDir / "nested" / "result.json";
+		std::string pathStr = targetPath.string();
+		const std::string expectedContent = "{\"status\":\"passed\"}";
+
+		m_service.saveFile(pathStr, expectedContent);
+
+		std::unique_ptr<std::string> fileContent = readFile(pathStr);
+		ASSERT_TRUE(fileContent != NULL);
+		ASSERT_EQ(expectedContent, *fileContent);
+
+		std::filesystem::remove_all(baseDir, ec);
 	}
 
 #if defined(_WIN32)

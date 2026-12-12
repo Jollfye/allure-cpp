@@ -1,6 +1,7 @@
 #include "FileService.h"
 
 #include <algorithm>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <sys/types.h>
@@ -38,21 +39,17 @@ namespace allure { namespace service {
 
 	void FileService::createFileFolder(const std::string& filepath) const
 	{
-		auto filepathFragments = getPathFragments(filepath);
-
-		unsigned int nFragments = (unsigned int) filepathFragments.size();
-		if (nFragments > 1)
+		const std::filesystem::path parent = std::filesystem::path(filepath).parent_path();
+		if (parent.empty())
 		{
-			std::string folderPath = "";
-			for (unsigned int i = 0; i < nFragments - 1; i++)
-			{
-				folderPath += (!folderPath.empty()) ? "/" : "";
-				folderPath += filepathFragments[i];
-				if (!folderExists(folderPath))
-				{
-					createFolder(folderPath);
-				}
-			}
+			return;
+		}
+
+		std::error_code ec;
+		std::filesystem::create_directories(parent, ec);
+		if (ec)
+		{
+			throw UnableToWriteFileException(parent.string(), ec.message());
 		}
 	}
 
