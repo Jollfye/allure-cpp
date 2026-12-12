@@ -24,7 +24,7 @@ StepGuard::StepGuard(std::string_view name)
 {
     auto factory = detail::getServicesFactory();
     auto handler = factory->buildTestStepStartEventHandler();
-    handler->handleTestStepStart(std::string(name), true);  // true = isAction
+    handler->handleTestStepStart(std::string(name), false);  // modern step() preserves exact title
 }
 
 StepGuard::~StepGuard() noexcept {

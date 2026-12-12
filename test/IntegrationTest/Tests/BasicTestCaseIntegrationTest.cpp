@@ -3,6 +3,7 @@
 
 #include "TestUtilities/JSONComparison.h"
 
+#include <filesystem>
 #include <functional>
 #include <iomanip>
 #include <sstream>
@@ -345,7 +346,7 @@ TEST_F(BasicTestCaseIntegrationTest, testProgramWithSingleTestSuite)
 				ASSERT_EQ(200, actual["start"]);
 				ASSERT_EQ(290, actual["stop"]);
 				ASSERT_EQ(1, actual["steps"].size());
-				ASSERT_EQ("Action: Description of expectation for scenario 1", actual["steps"][0]["name"]);
+				ASSERT_EQ("Description of expectation for scenario 1", actual["steps"][0]["name"]);
 			}
 			else if (file.m_path.find("test-uuid-2-result.json") != std::string::npos)
 			{
@@ -357,7 +358,7 @@ TEST_F(BasicTestCaseIntegrationTest, testProgramWithSingleTestSuite)
 				ASSERT_EQ(300, actual["start"]);
 				ASSERT_EQ(390, actual["stop"]);
 				ASSERT_EQ(1, actual["steps"].size());
-				ASSERT_EQ("Action: Description of expectation for scenario 2", actual["steps"][0]["name"]);
+				ASSERT_EQ("Description of expectation for scenario 2", actual["steps"][0]["name"]);
 			}
 			else if (file.m_path.find("test-uuid-3-result.json") != std::string::npos)
 			{
@@ -369,7 +370,7 @@ TEST_F(BasicTestCaseIntegrationTest, testProgramWithSingleTestSuite)
 				ASSERT_EQ(400, actual["start"]);
 				ASSERT_EQ(490, actual["stop"]);
 				ASSERT_EQ(1, actual["steps"].size());
-				ASSERT_EQ("Action: Description of expectation for scenario 3", actual["steps"][0]["name"]);
+				ASSERT_EQ("Description of expectation for scenario 3", actual["steps"][0]["name"]);
 			}
 			else if (file.m_path.find("UUID-Complex-container.json") != std::string::npos)
 			{
@@ -390,6 +391,101 @@ TEST_F(BasicTestCaseIntegrationTest, testProgramWithSingleTestSuite)
 		ASSERT_TRUE(foundTest2) << "Test case 2 result file not found";
 		ASSERT_TRUE(foundTest3) << "Test case 3 result file not found";
 		ASSERT_TRUE(foundContainer) << "Container file not found";
+	}
+
+	TEST_F(BasicTestCaseIntegrationTest, testStepAttachmentsAndParameterDeduplication)
+	{
+		const std::filesystem::path tempOut =
+			std::filesystem::temp_directory_path() / "allure_cpp_step_attach_test";
+		std::error_code ec;
+		std::filesystem::remove_all(tempOut, ec);
+		std::filesystem::create_directories(tempOut, ec);
+
+		auto& testProgram = detail::Core::instance().getTestProgram();
+		testProgram.setOutputFolder(tempOut.string());
+		testProgram.setName("StepAttachProgram");
+
+		auto& listener = getEventListener();
+		listener.onProgramStart();
+
+		setCurrentTime(100);
+		setNextUUIDToGenerate("suite-uuid-attach");
+		listener.onTestSuiteStart("StepAttachSuite");
+
+		setCurrentTime(200);
+		setNextUUIDToGenerate("test-uuid-attach");
+		listener.onTestStart("StepAttachCase");
+
+		// Simulate auto-added parameter followed by override/hide
+		auto* runningTc = testProgram.getRunningTestCase();
+		ASSERT_NE(runningTc, nullptr);
+		{
+			model::Parameter autoParam;
+			autoParam.setName("value");
+			autoParam.setValue("raw-gtest-value");
+			runningTc->addParameter(autoParam);
+		}
+		test()
+			.name("Step attachment and param deduplication")
+			.hiddenParameter("value", "raw-gtest-value")
+			.parameter("Scenario", "sample");
+
+		setNextUUIDToGenerate("att-top-uuid");
+		attachText("top-level-note", "top level body");
+
+		step("Outer step", [&]() {
+			step("Nested step", [&]() {
+				step("Deep check step", [&]() {
+					setNextUUIDToGenerate("att-step-uuid");
+					attachJson("step-payload", "{\"ok\":true}");
+				});
+			});
+		});
+
+		setCurrentTime(290);
+		listener.onTestEnd(model::Status::PASSED);
+		setCurrentTime(300);
+		listener.onTestSuiteEnd(model::Status::PASSED);
+		listener.onProgramEnd();
+
+		std::filesystem::remove_all(tempOut, ec);
+
+		bool foundResult = false;
+		for (size_t i = 0; i < getSavedFilesCount(); i++)
+		{
+			StubFile file = getSavedFile(i);
+			if (file.m_path.find("test-uuid-attach-result.json") != std::string::npos)
+			{
+				foundResult = true;
+				nlohmann::json actual = nlohmann::json::parse(file.m_content);
+
+				ASSERT_TRUE(actual.contains("attachments"));
+				ASSERT_EQ(1, actual["attachments"].size());
+				ASSERT_EQ("top-level-note", actual["attachments"][0]["name"]);
+
+				ASSERT_TRUE(actual.contains("steps"));
+				ASSERT_EQ("Outer step", actual["steps"][0]["name"]);
+				ASSERT_FALSE(actual["steps"][0].contains("attachments"));
+
+				const auto& nested = actual["steps"][0]["steps"][0];
+				ASSERT_EQ("Nested step", nested["name"]);
+				ASSERT_FALSE(nested.contains("attachments"));
+
+				const auto& deep = nested["steps"][0];
+				ASSERT_EQ("Deep check step", deep["name"]);
+				ASSERT_TRUE(deep.contains("attachments"));
+				ASSERT_EQ(1, deep["attachments"].size());
+				ASSERT_EQ("step-payload", deep["attachments"][0]["name"]);
+				ASSERT_EQ("application/json", deep["attachments"][0]["type"]);
+
+				ASSERT_TRUE(actual.contains("parameters"));
+				ASSERT_EQ(2, actual["parameters"].size());
+				ASSERT_EQ("value", actual["parameters"][0]["name"]);
+				ASSERT_EQ("hidden", actual["parameters"][0]["mode"]);
+				ASSERT_EQ("Scenario", actual["parameters"][1]["name"]);
+			}
+		}
+		ASSERT_TRUE(foundResult);
 	}
 
 
