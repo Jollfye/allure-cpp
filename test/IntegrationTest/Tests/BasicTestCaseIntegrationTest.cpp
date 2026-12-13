@@ -3,6 +3,8 @@
 
 #include "TestUtilities/JSONComparison.h"
 
+#include "Model/StepType.h"
+
 #include <functional>
 #include <iomanip>
 #include <sstream>
@@ -391,6 +393,119 @@ TEST_F(BasicTestCaseIntegrationTest, testProgramWithSingleTestSuite)
 		ASSERT_TRUE(foundTest2) << "Test case 2 result file not found";
 		ASSERT_TRUE(foundTest3) << "Test case 3 result file not found";
 		ASSERT_TRUE(foundContainer) << "Container file not found";
+	}
+
+	TEST_F(BasicTestCaseIntegrationTest, testStepAttachmentsAndMimeTypes)
+	{
+		auto& testProgram = detail::Core::instance().getTestProgram();
+		testProgram.setOutputFolder("IntegrationTest/OutputFolder");
+		testProgram.setName("StepAttachProgram");
+
+		auto& listener = getEventListener();
+		listener.onProgramStart();
+
+		setCurrentTime(100);
+		setNextUUIDToGenerate("suite-uuid-attach");
+		listener.onTestSuiteStart("StepAttachSuite");
+
+		setCurrentTime(200);
+		setNextUUIDToGenerate("test-uuid-attach");
+		listener.onTestStart("StepAttachCase");
+
+		auto* runningTc = testProgram.getRunningTestCase();
+		ASSERT_NE(runningTc, nullptr);
+
+		setNextUUIDToGenerate("att-top-uuid");
+		attachText("top-level-note", "top level body");
+
+		step("Outer step", [&]() {
+			step("Nested step", [&]() {
+				step("Deep check step", [&]() {
+					setNextUUIDToGenerate("att-step-uuid");
+					attachJson("step-payload", "{\"ok\":true}");
+
+					setNextUUIDToGenerate("att-html-uuid");
+					Attachment::fromBinary("html-report", "text/html", "<b>ok</b>", 9).attach();
+
+					setNextUUIDToGenerate("att-csv-uuid");
+					Attachment::fromBinary("csv-table", "text/csv", "a,b\n1,2", 7).attach();
+				});
+			});
+		});
+
+		const auto* topStepModel = runningTc->getStep(0);
+		ASSERT_NE(topStepModel, nullptr);
+		EXPECT_EQ(model::StepType::GENERIC_STEP, topStepModel->getStepType());
+
+		setCurrentTime(290);
+		listener.onTestEnd(model::Status::PASSED);
+		setCurrentTime(300);
+		listener.onTestSuiteEnd(model::Status::PASSED);
+		listener.onProgramEnd();
+
+		bool foundResult = false;
+		bool foundTopAttachmentFile = false;
+		bool foundStepJsonFile = false;
+		bool foundHtmlFile = false;
+		bool foundCsvFile = false;
+		for (size_t i = 0; i < getSavedFilesCount(); i++)
+		{
+			StubFile file = getSavedFile(i);
+			if (file.m_path.find("att-top-uuid-attachment.txt") != std::string::npos)
+			{
+				foundTopAttachmentFile = true;
+				EXPECT_EQ("top level body", file.m_content);
+			}
+			else if (file.m_path.find("att-step-uuid-attachment.json") != std::string::npos)
+			{
+				foundStepJsonFile = true;
+				EXPECT_EQ("{\"ok\":true}", file.m_content);
+			}
+			else if (file.m_path.find("att-html-uuid-attachment.html") != std::string::npos)
+			{
+				foundHtmlFile = true;
+				EXPECT_EQ("<b>ok</b>", file.m_content);
+			}
+			else if (file.m_path.find("att-csv-uuid-attachment.csv") != std::string::npos)
+			{
+				foundCsvFile = true;
+				EXPECT_EQ("a,b\n1,2", file.m_content);
+			}
+			else if (file.m_path.find("test-uuid-attach-result.json") != std::string::npos)
+			{
+				foundResult = true;
+				nlohmann::json actual = nlohmann::json::parse(file.m_content);
+
+				ASSERT_TRUE(actual.contains("attachments"));
+				ASSERT_EQ(1, actual["attachments"].size());
+				ASSERT_EQ("top-level-note", actual["attachments"][0]["name"]);
+
+				ASSERT_TRUE(actual.contains("steps"));
+				ASSERT_EQ("Outer step", actual["steps"][0]["name"]);
+				ASSERT_FALSE(actual["steps"][0].contains("attachments"));
+
+				const auto& nested = actual["steps"][0]["steps"][0];
+				ASSERT_EQ("Nested step", nested["name"]);
+				ASSERT_FALSE(nested.contains("attachments"));
+
+				const auto& deep = nested["steps"][0];
+				ASSERT_EQ("Deep check step", deep["name"]);
+				ASSERT_TRUE(deep.contains("attachments"));
+				ASSERT_EQ(3, deep["attachments"].size());
+				ASSERT_EQ("step-payload", deep["attachments"][0]["name"]);
+				ASSERT_EQ("application/json", deep["attachments"][0]["type"]);
+				ASSERT_EQ("att-step-uuid-attachment.json", deep["attachments"][0]["source"]);
+				ASSERT_EQ("html-report", deep["attachments"][1]["name"]);
+				ASSERT_EQ("att-html-uuid-attachment.html", deep["attachments"][1]["source"]);
+				ASSERT_EQ("csv-table", deep["attachments"][2]["name"]);
+				ASSERT_EQ("att-csv-uuid-attachment.csv", deep["attachments"][2]["source"]);
+			}
+		}
+		ASSERT_TRUE(foundResult);
+		ASSERT_TRUE(foundTopAttachmentFile);
+		ASSERT_TRUE(foundStepJsonFile);
+		ASSERT_TRUE(foundHtmlFile);
+		ASSERT_TRUE(foundCsvFile);
 	}
 
 
