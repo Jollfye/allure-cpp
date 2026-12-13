@@ -346,7 +346,7 @@ TEST_F(BasicTestCaseIntegrationTest, testProgramWithSingleTestSuite)
 				ASSERT_EQ(200, actual["start"]);
 				ASSERT_EQ(290, actual["stop"]);
 				ASSERT_EQ(1, actual["steps"].size());
-				ASSERT_EQ("Action: Description of expectation for scenario 1", actual["steps"][0]["name"]);
+				ASSERT_EQ("Description of expectation for scenario 1", actual["steps"][0]["name"]);
 			}
 			else if (file.m_path.find("test-uuid-2-result.json") != std::string::npos)
 			{
@@ -358,7 +358,7 @@ TEST_F(BasicTestCaseIntegrationTest, testProgramWithSingleTestSuite)
 				ASSERT_EQ(300, actual["start"]);
 				ASSERT_EQ(390, actual["stop"]);
 				ASSERT_EQ(1, actual["steps"].size());
-				ASSERT_EQ("Action: Description of expectation for scenario 2", actual["steps"][0]["name"]);
+				ASSERT_EQ("Description of expectation for scenario 2", actual["steps"][0]["name"]);
 			}
 			else if (file.m_path.find("test-uuid-3-result.json") != std::string::npos)
 			{
@@ -370,7 +370,7 @@ TEST_F(BasicTestCaseIntegrationTest, testProgramWithSingleTestSuite)
 				ASSERT_EQ(400, actual["start"]);
 				ASSERT_EQ(490, actual["stop"]);
 				ASSERT_EQ(1, actual["steps"].size());
-				ASSERT_EQ("Action: Description of expectation for scenario 3", actual["steps"][0]["name"]);
+				ASSERT_EQ("Description of expectation for scenario 3", actual["steps"][0]["name"]);
 			}
 			else if (file.m_path.find("UUID-Complex-container.json") != std::string::npos)
 			{

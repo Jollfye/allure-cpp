@@ -105,6 +105,21 @@ namespace systelab { namespace gtest_allure { namespace unit_test {
 		EXPECT_EQ(model::Status::UNKNOWN, addedTestStep.getStatus());
 	}
 
+	TEST_F(TestStepStartEventHandlerTest, testHandleTestStepStartAddsStartedGenericStepIntoRunningTestCase)
+	{
+		std::string stepName = "StartedGenericStep";
+		m_service->handleTestStepStart(stepName, model::StepType::GENERIC_STEP);
+
+		ASSERT_EQ(1, m_runningTestCase->getStepCount());
+
+		model::Step& addedTestStep = *m_runningTestCase->getStep(0);
+		EXPECT_EQ(stepName, addedTestStep.getName());
+		EXPECT_EQ(model::StepType::GENERIC_STEP, addedTestStep.getStepType());
+		EXPECT_EQ(m_currentTime, addedTestStep.getStart());
+		EXPECT_EQ(model::Stage::RUNNING, addedTestStep.getStage());
+		EXPECT_EQ(model::Status::UNKNOWN, addedTestStep.getStatus());
+	}
+
 	TEST_F(TestStepStartEventHandlerTest, testHandleTestStepStartThrowsExceptionWhenNoRunningTestSuite)
 	{
 		m_testProgram.clearTestSuites();
