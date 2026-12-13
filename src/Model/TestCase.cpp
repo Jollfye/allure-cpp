@@ -222,6 +222,14 @@ namespace allure { namespace model {
 
 	void TestCase::addParameter(const Parameter& parameter)
 	{
+		for (auto& existing : m_parameters)
+		{
+			if (existing.getName() == parameter.getName())
+			{
+				existing = parameter;
+				return;
+			}
+		}
 		m_parameters.push_back(parameter);
 	}
 
@@ -232,6 +240,29 @@ namespace allure { namespace model {
 
 	void TestCase::addLabel(const Label& label)
 	{
+		const std::string& name = label.getName();
+		if (Label::isSingletonName(name))
+		{
+			for (auto& existing : m_labels)
+			{
+				if (existing.getName() == name)
+				{
+					existing.setValue(label.getValue());
+					return;
+				}
+			}
+		}
+		else
+		{
+			for (const auto& existing : m_labels)
+			{
+				if (existing.getName() == name && existing.getValue() == label.getValue())
+				{
+					return;
+				}
+			}
+		}
+
 		m_labels.push_back(label);
 	}
 

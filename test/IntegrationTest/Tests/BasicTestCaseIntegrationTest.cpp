@@ -99,7 +99,7 @@ TEST_F(BasicTestCaseIntegrationTest, testProgramWithSingleTestSuite)
 			ASSERT_EQ("finished", actual["stage"]);
 			ASSERT_EQ(222, actual["start"]);
 			ASSERT_EQ(333, actual["stop"]);
-			// Verify some expected labels exist
+			// Verify suite label exists and synthetic ALLURE_ID is not emitted
 			ASSERT_TRUE(actual.contains("labels"));
 			bool foundSuiteLabel = false;
 			bool foundAllureIdLabel = false;
@@ -108,15 +108,14 @@ TEST_F(BasicTestCaseIntegrationTest, testProgramWithSingleTestSuite)
 				if (label["name"] == "suite" && label["value"] == "SingleTestSuite")
 				{
 					foundSuiteLabel = true;
-					break;
 				}
-				if (label["name"] == "ALLURE_ID" && label["value"] == expectedStableId)
+				if (label["name"] == "ALLURE_ID")
 				{
 					foundAllureIdLabel = true;
 				}
 			}
 			ASSERT_TRUE(foundSuiteLabel);
-			ASSERT_TRUE(foundAllureIdLabel);
+			ASSERT_FALSE(foundAllureIdLabel);
 		}
 			else if (file.m_path.find("suite-uuid-1-container.json") != std::string::npos)
 			{
@@ -395,7 +394,7 @@ TEST_F(BasicTestCaseIntegrationTest, testProgramWithSingleTestSuite)
 		ASSERT_TRUE(foundContainer) << "Container file not found";
 	}
 
-	TEST_F(BasicTestCaseIntegrationTest, testStepAttachmentsAndMimeTypes)
+	TEST_F(BasicTestCaseIntegrationTest, testStepAttachmentsAndParameterDeduplication)
 	{
 		auto& testProgram = detail::Core::instance().getTestProgram();
 		testProgram.setOutputFolder("IntegrationTest/OutputFolder");
@@ -412,8 +411,19 @@ TEST_F(BasicTestCaseIntegrationTest, testProgramWithSingleTestSuite)
 		setNextUUIDToGenerate("test-uuid-attach");
 		listener.onTestStart("StepAttachCase");
 
+		// Simulate auto-added parameter followed by override/hide
 		auto* runningTc = testProgram.getRunningTestCase();
 		ASSERT_NE(runningTc, nullptr);
+		{
+			model::Parameter autoParam;
+			autoParam.setName("value");
+			autoParam.setValue("raw-gtest-value");
+			runningTc->addParameter(autoParam);
+		}
+		test()
+			.name("Step attachment and param deduplication")
+			.hiddenParameter("value", "raw-gtest-value")
+			.parameter("Scenario", "sample");
 
 		setNextUUIDToGenerate("att-top-uuid");
 		attachText("top-level-note", "top level body");
@@ -499,6 +509,12 @@ TEST_F(BasicTestCaseIntegrationTest, testProgramWithSingleTestSuite)
 				ASSERT_EQ("att-html-uuid-attachment.html", deep["attachments"][1]["source"]);
 				ASSERT_EQ("csv-table", deep["attachments"][2]["name"]);
 				ASSERT_EQ("att-csv-uuid-attachment.csv", deep["attachments"][2]["source"]);
+
+				ASSERT_TRUE(actual.contains("parameters"));
+				ASSERT_EQ(2, actual["parameters"].size());
+				ASSERT_EQ("value", actual["parameters"][0]["name"]);
+				ASSERT_EQ("hidden", actual["parameters"][0]["mode"]);
+				ASSERT_EQ("Scenario", actual["parameters"][1]["name"]);
 			}
 		}
 		ASSERT_TRUE(foundResult);

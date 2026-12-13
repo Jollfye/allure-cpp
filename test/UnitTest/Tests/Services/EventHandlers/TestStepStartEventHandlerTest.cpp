@@ -118,6 +118,21 @@ namespace systelab { namespace gtest_allure { namespace unit_test {
 		EXPECT_EQ(m_currentTime, addedTestStep.getStart());
 		EXPECT_EQ(model::Stage::RUNNING, addedTestStep.getStage());
 		EXPECT_EQ(model::Status::UNKNOWN, addedTestStep.getStatus());
+
+		model::Parameter p1;
+		p1.setName("arg");
+		p1.setValue("v1");
+		addedTestStep.addParameter(p1);
+
+		model::Parameter p2;
+		p2.setName("arg");
+		p2.setValue("v2");
+		p2.setMode("masked");
+		addedTestStep.addParameter(p2);
+
+		ASSERT_EQ(1, addedTestStep.getParameters().size());
+		EXPECT_EQ("v2", addedTestStep.getParameters()[0].getValue());
+		EXPECT_EQ("masked", addedTestStep.getParameters()[0].getMode());
 	}
 
 	TEST_F(TestStepStartEventHandlerTest, testHandleTestStepStartThrowsExceptionWhenNoRunningTestSuite)
